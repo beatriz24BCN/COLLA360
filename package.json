@@ -1,0 +1,14 @@
+{
+  "name": "colla360",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @colla360/web",
+    "build": "npm run build --workspace @colla360/web",
+    "lint": "npm run lint --workspace @colla360/web",
+    "typecheck": "npm run typecheck --workspace @colla360/web",
+    "start": "npm run start --workspace @colla360/web"
+  }
+}
