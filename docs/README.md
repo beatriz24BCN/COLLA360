@@ -79,6 +79,7 @@ Los estados usados son:
 - [Variables de entorno](operations/environment.md)
 - [Pruebas y verificación](operations/testing.md)
 - [Despliegue](operations/deployment.md)
+- [Diagnóstico de hidratación Next.js](operations/hydration.md)
 
 ## Alcance de esta documentación
 
