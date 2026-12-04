@@ -21,10 +21,11 @@ export function ModuleView({ module }: { module: ModuleDefinition }) {
             <span className="module-icon">
               <Icon name="shield" size={22} />
             </span>
-            <h2>Configuración preparada para crecer</h2>
+            <h2>Qué ocurre al cambiar estas opciones</h2>
             <p>
-              En fases posteriores, estos valores se vincularán con FastAPI y permisos específicos
-              por colla.
+              Esta pantalla sirve para separar preferencias personales de opciones compartidas. Los
+              valores viven únicamente durante la sesión de demo: no se guardan, no se sincronizan y
+              no modifican permisos.
             </p>
           </aside>
         </div>

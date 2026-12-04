@@ -13,8 +13,28 @@ export function useDialog<T extends HTMLElement>(onClose: () => void) {
   useEffect(() => {
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const dialog = dialogRef.current;
-    const focusable = dialog?.querySelector<HTMLElement>(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    if (!dialog) return;
+    const dialogElement = dialog;
+
+    const previousOverflow = document.body.style.overflow;
+    const inertElements: Array<{ element: HTMLElement; wasInert: boolean }> = [];
+    let ancestor: HTMLElement | null = dialogElement;
+
+    while (ancestor?.parentElement) {
+      const ancestorElement = ancestor;
+      const parentElement = ancestorElement.parentElement;
+      if (!parentElement) break;
+      Array.from(parentElement.children).forEach((sibling) => {
+        if (!(sibling instanceof HTMLElement) || sibling === ancestorElement) return;
+        inertElements.push({ element: sibling, wasInert: sibling.inert });
+        sibling.inert = true;
+      });
+      ancestor = ancestor.parentElement;
+    }
+
+    document.body.style.overflow = "hidden";
+    const focusable = dialogElement.querySelector<HTMLElement>(
+      '[autofocus], button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
     );
     focusable?.focus();
 
@@ -25,16 +45,23 @@ export function useDialog<T extends HTMLElement>(onClose: () => void) {
         return;
       }
 
-      if (event.key !== "Tab" || !dialog) return;
+      if (event.key !== "Tab") return;
       const elements = Array.from(
-        dialog.querySelectorAll<HTMLElement>(
+        dialogElement.querySelectorAll<HTMLElement>(
           'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
         ),
-      );
-      if (!elements.length) return;
+      ).filter((element) => element.getClientRects().length > 0 && element.getAttribute("aria-hidden") !== "true");
+      if (!elements.length) {
+        event.preventDefault();
+        dialogElement.focus();
+        return;
+      }
       const first = elements[0];
       const last = elements[elements.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      if (!dialogElement.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -46,7 +73,11 @@ export function useDialog<T extends HTMLElement>(onClose: () => void) {
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      previouslyFocused?.focus();
+      document.body.style.overflow = previousOverflow;
+      inertElements.forEach(({ element, wasInert }) => {
+        element.inert = wasInert;
+      });
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
   }, []);
 

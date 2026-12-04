@@ -59,15 +59,18 @@ export function PinyaView({ positions }: { positions: PinyaPosition[] }) {
   const [selectedId, setSelectedId] = useState(structures["3 de 8"][0].id);
   const [assigning, setAssigning] = useState(false);
   const [candidate, setCandidate] = useState("");
+  const [localNotice, setLocalNotice] = useState("");
   const activePositions = structures[structure];
   const occupied = activePositions.filter((position) => (assignments[position.id] ?? position).member).length;
   const selected = activePositions.find((position) => position.id === selectedId);
   const selectedPosition = selected ? assignments[selected.id] ?? selected : null;
+  const selectedIndex = selected ? activePositions.findIndex((position) => position.id === selected.id) + 1 : 0;
 
   function changeStructure(nextStructure: string) {
     setStructure(nextStructure);
     setSelectedId(structures[nextStructure][0].id);
     setAssigning(false);
+    setLocalNotice("");
   }
 
   function saveAssignment() {
@@ -82,6 +85,7 @@ export function PinyaView({ positions }: { positions: PinyaPosition[] }) {
       },
     }));
     setAssigning(false);
+    setLocalNotice(person ? `${person.name} queda asignada solo en esta demo local.` : "La posición queda libre solo en esta demo local.");
   }
 
   return (
@@ -89,19 +93,34 @@ export function PinyaView({ positions }: { positions: PinyaPosition[] }) {
       <PageHeading eyebrow="Organización castellera" title="Diseño de piñas" description="Una lectura visual de posiciones, funciones y personas, preparada para móvil." action={<DemoBadge />} />
       <div className="pinya-workspace">
         <section className="panel pinya-board">
-          <div className="pinya-board-heading"><div><p className="panel-eyebrow">Estructura activa</p><select value={structure} onChange={(event) => changeStructure(event.target.value)} aria-label="Estructura"><option>3 de 8</option><option>4 de 8</option><option>3 de 9 amb folre</option></select></div><span>{occupied} de {activePositions.length} posiciones asignadas</span></div>
+          <div className="pinya-board-heading"><div><p className="panel-eyebrow">Estructura activa</p><select value={structure} onChange={(event) => changeStructure(event.target.value)} aria-label="Estructura"><option>3 de 8</option><option>4 de 8</option><option>3 de 9 amb folre</option></select></div><span>{occupied} de {activePositions.length} posiciones con nombre demo</span></div>
           <div className="pinya-canvas" aria-label={`Representación visual de piña ${structure}`}>
             <div className="pinya-rings"><i /><i /><i /></div>
             {activePositions.map((basePosition) => {
               const position = assignments[basePosition.id] ?? basePosition;
-              return <button style={{ left: `${position.x}%`, top: `${position.y}%` }} className={`pinya-position${position.member ? " is-occupied" : " is-free"}${selectedPosition?.id === position.id ? " is-selected" : ""}`} key={position.id} type="button" onClick={() => { setSelectedId(position.id); setAssigning(false); }} aria-pressed={selectedPosition?.id === position.id} aria-label={`${position.role}: ${position.member ?? "posición libre"}`}><span>{position.member ? position.initials : <Icon name="plus" size={16} />}</span><small>{position.role}</small></button>;
+              return <button style={{ left: `${position.x}%`, top: `${position.y}%` }} className={`pinya-position${position.member ? " is-occupied" : " is-free"}${selectedPosition?.id === position.id ? " is-selected" : ""}`} key={position.id} type="button" onClick={() => { setSelectedId(position.id); setAssigning(false); setLocalNotice(""); }} aria-pressed={selectedPosition?.id === position.id} aria-label={`${position.role}: ${position.member ?? "posición libre"}`}><span>{position.member ? position.initials : <Icon name="plus" size={16} />}</span><small>{position.role}</small></button>;
             })}
             <div className="pinya-center-label"><Icon name="pinya" size={18} /><span>Piña base</span></div>
           </div>
           <div className="pinya-legend"><span><i className="occupied" />Posición ocupada</span><span><i />Posición libre</span><span><i className="selected" />Selección</span></div>
+          <div className="history-block">
+            <h3>Seleccionar desde la lista</h3>
+            <div className="capability-list">
+              {activePositions.map((basePosition, index) => {
+                const position = assignments[basePosition.id] ?? basePosition;
+                return (
+                  <button className="capability-item" type="button" key={position.id} onClick={() => { setSelectedId(position.id); setAssigning(false); setLocalNotice(""); }} aria-pressed={selectedPosition?.id === position.id}>
+                    <span>{String(index + 1).padStart(2, "0")}</span>
+                    <strong>{position.role} · {position.member ?? "Libre"}</strong>
+                    <Icon name="chevron-right" size={17} />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </section>
         <aside className="panel pinya-detail">
-          {selectedPosition ? <><p className="panel-eyebrow">Posición seleccionada</p><span className={`person-avatar person-avatar--large${selectedPosition.member ? "" : " person-avatar--empty"}`}>{selectedPosition.initials ?? <Icon name="plus" size={22} />}</span><h2>{selectedPosition.role}</h2><strong>{selectedPosition.member ?? "Posición disponible"}</strong><p>{selectedPosition.member ? `${selectedPosition.member} ocupa la posición de ${selectedPosition.role.toLowerCase()}.` : "Esta posición todavía no tiene un castellero asignado."}</p><dl className="detail-list compact-list"><div><dt>Estructura</dt><dd>{structure}</dd></div><div><dt>Estado</dt><dd>{selectedPosition.member ? "Ocupada" : "Libre"}</dd></div><div><dt>Función</dt><dd>{selectedPosition.role}</dd></div></dl>{assigning ? <div className="assignment-editor"><label htmlFor="pinya-person">Castellero</label><select id="pinya-person" value={candidate} onChange={(event) => setCandidate(event.target.value)}><option value="">Dejar posición libre</option>{assignablePeople.map((person) => <option value={person.name} key={person.name}>{person.name} · {person.role}</option>)}</select><div><button className="button button--secondary" type="button" onClick={() => setAssigning(false)}>Cancelar</button><button className="button button--primary" type="button" onClick={saveAssignment}>Guardar demo</button></div></div> : <button className="button button--primary" type="button" onClick={() => { setCandidate(selectedPosition.member ?? ""); setAssigning(true); }}>{selectedPosition.member ? "Cambiar asignación demo" : "Asignar persona demo"}</button>}</> : <div className="empty-search"><Icon name="pinya" size={26} /><h2>Selecciona una posición</h2></div>}
+          {selectedPosition ? <><p className="panel-eyebrow">Posición seleccionada · {selectedIndex} de {activePositions.length}</p><span className={`person-avatar person-avatar--large${selectedPosition.member ? "" : " person-avatar--empty"}`}>{selectedPosition.initials ?? <Icon name="plus" size={22} />}</span><h2>{selectedPosition.role}</h2><strong>{selectedPosition.member ?? "Posición disponible"}</strong><p>{selectedPosition.member ? `${selectedPosition.member} aparece en la posición ${selectedIndex} de ${activePositions.length} en esta propuesta demo.` : `La posición ${selectedIndex} todavía no tiene una persona asignada en esta propuesta demo.`}</p><dl className="detail-list compact-list"><div><dt>Estructura</dt><dd>{structure}</dd></div><div><dt>Orden</dt><dd>{selectedIndex} de {activePositions.length}</dd></div><div><dt>Estado demo</dt><dd>{selectedPosition.member ? "Ocupada" : "Libre"}</dd></div><div><dt>Función</dt><dd>{selectedPosition.role}</dd></div></dl>{localNotice && <p className="form-success" role="status">{localNotice}</p>}{assigning ? <div className="assignment-editor"><label htmlFor="pinya-person">Persona para esta propuesta local</label><select id="pinya-person" value={candidate} onChange={(event) => setCandidate(event.target.value)}><option value="">Dejar posición libre</option>{assignablePeople.map((person) => <option value={person.name} key={person.name}>{person.name} · {person.role}</option>)}</select><div><button className="button button--secondary" type="button" onClick={() => setAssigning(false)}>Cancelar</button><button className="button button--primary" type="button" onClick={saveAssignment}>Guardar en demo</button></div></div> : <button className="button button--primary" type="button" onClick={() => { setCandidate(selectedPosition.member ?? ""); setAssigning(true); }}>{selectedPosition.member ? "Cambiar asignación demo" : "Asignar persona demo"}</button>}<p className="settings-local-note">La selección no valida técnica ni personalmente la estructura y se pierde al recargar.</p></> : <div className="empty-search"><Icon name="pinya" size={26} /><h2>Selecciona una posición</h2></div>}
         </aside>
       </div>
     </div>

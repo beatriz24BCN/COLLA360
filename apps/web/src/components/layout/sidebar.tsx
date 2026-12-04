@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Brand } from "@/components/brand/brand";
 import { Icon } from "@/components/ui/icon";
-import { navigationItems } from "@/lib/navigation";
+import { navigationGroups } from "@/lib/navigation";
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -24,22 +24,26 @@ export function Sidebar() {
       </div>
 
       <nav className="sidebar-nav" aria-label="Navegación principal">
-        <p className="nav-label">Espacio de la colla</p>
-        {navigationItems.map((item) => {
-          const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-          return (
-            <Link
-              className={`nav-link${active ? " nav-link--active" : ""}`}
-              href={item.href}
-              key={item.id}
-              aria-current={active ? "page" : undefined}
-            >
-              <Icon name={item.icon} />
-              <span>{item.label}</span>
-              {item.id === "tesoreria" && <span className="nav-count">3</span>}
-            </Link>
-          );
-        })}
+        {navigationGroups.map((group) => (
+          <section className="nav-group" key={group.id} aria-labelledby={`nav-group-${group.id}`}>
+            <p className="nav-label" id={`nav-group-${group.id}`}>{group.label}</p>
+            {group.items.map((item) => {
+              const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              return (
+                <Link
+                  className={`nav-link${active ? " nav-link--active" : ""}`}
+                  href={item.href}
+                  key={item.id}
+                  aria-current={active ? "page" : undefined}
+                >
+                  <Icon name={item.icon} />
+                  <span>{item.label}</span>
+                  {item.id === "tesoreria" && <span className="nav-count">3</span>}
+                </Link>
+              );
+            })}
+          </section>
+        ))}
       </nav>
 
       <div className="sidebar-footer">

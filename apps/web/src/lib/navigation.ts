@@ -12,6 +12,34 @@ export const navigationItems: NavigationItem[] = [
   { id: "configuracion", label: "Configuración", href: "/configuracion", icon: "settings" },
 ];
 
+export const navigationGroups = [
+  {
+    id: "participar",
+    label: "Participar",
+    items: navigationItems.filter((item) => ["inicio", "agenda", "noticias", "actividades"].includes(item.id)),
+  },
+  {
+    id: "organizar",
+    label: "Organizar",
+    items: navigationItems.filter((item) => ["personas", "pinyas"].includes(item.id)),
+  },
+  {
+    id: "gestionar",
+    label: "Gestionar",
+    items: navigationItems.filter((item) => item.id === "tesoreria"),
+  },
+  {
+    id: "analizar",
+    label: "Analizar",
+    items: navigationItems.filter((item) => item.id === "informes"),
+  },
+  {
+    id: "administrar",
+    label: "Administrar",
+    items: navigationItems.filter((item) => item.id === "configuracion"),
+  },
+] as const;
+
 export const moduleDefinitions: Record<string, ModuleDefinition> = {
   noticias: {
     id: "noticias",
