@@ -1,12 +1,14 @@
 import Link from "next/link";
+import { useI18n } from "@/lib/i18n";
 
 interface BrandProps {
   compact?: boolean;
 }
 
 export function Brand({ compact = false }: BrandProps) {
+  const { t } = useI18n();
   return (
-    <Link className="brand" href="/" aria-label="COLLA360, ir al inicio">
+    <Link className="brand" href="/" aria-label={t("brandHome")}>
       <span className="brand-mark" aria-hidden="true">
         <span />
         <span />

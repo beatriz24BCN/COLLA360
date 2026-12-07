@@ -4,6 +4,11 @@ import { demoAgenda } from "@/features/demo/demo-datasets";
 
 export const metadata: Metadata = { title: "Agenda" };
 
-export default function AgendaPage() {
-  return <AgendaView events={demoAgenda} />;
+interface AgendaPageProps {
+  searchParams: Promise<{ evento?: string }>;
+}
+
+export default async function AgendaPage({ searchParams }: AgendaPageProps) {
+  const { evento } = await searchParams;
+  return <AgendaView key={evento ?? "agenda"} events={demoAgenda} initialEventId={evento} />;
 }

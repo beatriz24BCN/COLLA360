@@ -106,10 +106,10 @@ export const moduleDefinitions: Record<string, ModuleDefinition> = {
   configuracion: {
     id: "configuracion",
     eyebrow: "Administración",
-    title: "Configuración de la colla",
+    title: "Configuración personal",
     description:
-      "Preferencias del espacio, roles, permisos y personalización por colla.",
+      "Cuenta, idioma, avisos, representación y ayuda en un espacio personal.",
     icon: "settings",
-    capabilities: ["Datos de la colla", "Roles y permisos", "Preferencias visuales"],
+    capabilities: ["Cuenta e idioma", "Avisos y representación", "Ayuda y privacidad"],
   },
 };

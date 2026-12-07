@@ -5,28 +5,47 @@ import { usePathname } from "next/navigation";
 import { Brand } from "@/components/brand/brand";
 import { Icon } from "@/components/ui/icon";
 import { navigationGroups } from "@/lib/navigation";
+import { useI18n } from "@/lib/i18n";
 
 export function Sidebar() {
   const pathname = usePathname();
+  const { t } = useI18n();
+  const labels = {
+    inicio: t("home"),
+    noticias: t("notices"),
+    agenda: t("agenda"),
+    personas: t("people"),
+    tesoreria: t("treasury"),
+    actividades: t("activities"),
+    pinyas: t("pinyas"),
+    informes: t("reports"),
+    configuracion: t("settings"),
+  };
+  const groupLabels = {
+    participar: t("participate"),
+    organizar: t("organize"),
+    gestionar: t("manage"),
+    analizar: t("analyze"),
+    administrar: t("administer"),
+  };
 
   return (
     <aside className="sidebar">
       <div className="sidebar-top">
         <Brand />
-        <div className="colla-switcher" role="group" aria-label="Colla activa">
+        <div className="colla-switcher" role="group" aria-label={t("activeColla")}>
           <span className="colla-avatar">CB</span>
           <span className="colla-switcher-copy">
             <strong>Colla Blaugrana</strong>
-            <span>Espacio de trabajo</span>
+            <span>{t("demoWorkspace")}</span>
           </span>
-          <Icon name="chevron-right" size={15} />
         </div>
       </div>
 
-      <nav className="sidebar-nav" aria-label="Navegación principal">
+      <nav className="sidebar-nav" aria-label={t("mainNavigation")}>
         {navigationGroups.map((group) => (
           <section className="nav-group" key={group.id} aria-labelledby={`nav-group-${group.id}`}>
-            <p className="nav-label" id={`nav-group-${group.id}`}>{group.label}</p>
+            <p className="nav-label" id={`nav-group-${group.id}`}>{groupLabels[group.id as keyof typeof groupLabels]}</p>
             {group.items.map((item) => {
               const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
               return (
@@ -37,8 +56,8 @@ export function Sidebar() {
                   aria-current={active ? "page" : undefined}
                 >
                   <Icon name={item.icon} />
-                  <span>{item.label}</span>
-                  {item.id === "tesoreria" && <span className="nav-count">3</span>}
+                  <span>{labels[item.id as keyof typeof labels]}</span>
+                  {item.id === "tesoreria" && <span className="nav-count" aria-label="1 gasto pendiente en la demo">1</span>}
                 </Link>
               );
             })}
@@ -52,18 +71,18 @@ export function Sidebar() {
             <Icon name="sparkles" size={18} />
           </span>
           <div>
-            <strong>COLLA360 está creciendo</strong>
-            <p>Versión visual de demostración.</p>
+            <strong>{t("growing")}</strong>
+            <p>{t("visualDemo")}</p>
           </div>
         </div>
-        <button className="profile-button" type="button" aria-label="Perfil de demostración de Laura Soler">
+        <Link className="profile-button" href="/configuracion" aria-label={t("openPreferences")}>
           <span className="avatar">LS</span>
           <span className="profile-copy">
             <strong>Laura Soler</strong>
             <span>Administradora · Demo</span>
           </span>
           <Icon name="chevron-right" size={16} />
-        </button>
+        </Link>
       </div>
     </aside>
   );

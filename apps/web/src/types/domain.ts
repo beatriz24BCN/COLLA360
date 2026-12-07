@@ -54,13 +54,16 @@ export interface NavigationItem {
 
 export interface EventSummary {
   id: string;
-  kind: "Ensayo" | "Actuación";
+  kind: "Ensayo" | "Actuación" | "Actividad";
   title: string;
+  date: string;
   dateLabel: string;
   time: string;
   location: string;
   attendanceConfirmed: number;
   attendanceExpected: number;
+  responseDeadline?: string;
+  personalResponse?: AttendanceResponse;
 }
 
 export interface TreasuryMovement {
@@ -147,7 +150,11 @@ export interface NewsPost {
   id: string;
   title: string;
   excerpt: string;
+  detail?: string;
   category: "Comunicado" | "Cambio de horario" | "Aviso";
+  requirement?: "information" | "read" | "response" | "action";
+  actionLabel?: string;
+  relatedHref?: string;
   publishedAt: string;
   author: string;
   featured?: boolean;

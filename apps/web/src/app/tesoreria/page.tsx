@@ -4,6 +4,11 @@ import { demoTreasury } from "@/features/demo/demo-datasets";
 
 export const metadata: Metadata = { title: "Tesorería" };
 
-export default function TreasuryPage() {
-  return <TreasuryView data={demoTreasury} />;
+interface TreasuryPageProps {
+  searchParams: Promise<{ seccion?: string }>;
+}
+
+export default async function TreasuryPage({ searchParams }: TreasuryPageProps) {
+  const { seccion } = await searchParams;
+  return <TreasuryView data={demoTreasury} initialSection={seccion} />;
 }

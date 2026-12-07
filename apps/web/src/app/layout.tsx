@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { AppShell } from "@/components/layout/app-shell";
+import { LocalizedRootText } from "@/components/layout/localized-root-text";
+import { LanguageProvider } from "@/lib/i18n";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -22,10 +24,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="es">
       <body>
-        <a className="skip-link" href="#main-content">
-          Saltar al contenido
-        </a>
-        <AppShell>{children}</AppShell>
+        <LanguageProvider>
+          <a className="skip-link" href="#main-content">
+            <LocalizedRootText />
+          </a>
+          <AppShell>{children}</AppShell>
+        </LanguageProvider>
       </body>
     </html>
   );

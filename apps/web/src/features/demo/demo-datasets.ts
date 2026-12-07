@@ -7,6 +7,9 @@ import type {
   TreasuryData,
 } from "@/types/domain";
 
+export const DEMO_REFERENCE_DATE = "2026-12-07";
+export const DEMO_REFERENCE_LABEL = "7 de diciembre de 2026";
+
 export const demoPeople: PersonProfile[] = [
   {
     id: "member-1",
@@ -99,6 +102,22 @@ export const demoPeople: PersonProfile[] = [
     availability: "Temporalmente no disponible",
     joinedAt: "2020",
   },
+  {
+    id: "member-7",
+    initials: "BF",
+    name: "Biel Font",
+    role: "Canalla",
+    position: "Segon",
+    group: "Canalla",
+    status: "active",
+    isMinor: true,
+    email: "b.font@demo.colla360.test",
+    phone: "Contacto del tutor",
+    attendanceRate: 89,
+    availability: "Viernes por la tarde",
+    guardian: "Clara Font · madre",
+    joinedAt: "2025",
+  },
 ];
 
 export const demoAgenda: AgendaEvent[] = [
@@ -167,8 +186,13 @@ export const demoNews: NewsPost[] = [
     title: "Cambio de hora para la Diada d’Hivern",
     excerpt:
       "La concentración se adelanta a las 12:00. El orden de actuación y el punto de encuentro se mantienen.",
+    detail:
+      "La Diada d’Hivern mantiene la actuación a las 12:30. La concentración del grupo se adelanta a las 12:00 en la Plaça Major. Revisa tu respuesta en la agenda si todavía está pendiente.",
     category: "Cambio de horario",
-    publishedAt: "Hoy · 09:30",
+    requirement: "response",
+    actionLabel: "Revisar mi respuesta",
+    relatedHref: "/agenda?evento=event-2",
+    publishedAt: "4 dic · 09:30",
     author: "Junta tècnica",
     featured: true,
   },
@@ -177,8 +201,12 @@ export const demoNews: NewsPost[] = [
     title: "Circular de diciembre y calendario de ensayos",
     excerpt:
       "Consulta los horarios especiales, el cierre de inscripciones del sopar y los ensayos generales del mes.",
+    detail:
+      "La circular de diciembre reúne los ensayos, las actuaciones y el cierre de inscripciones. Este comunicado requiere lectura, pero no modifica por sí mismo una respuesta o una inscripción.",
     category: "Comunicado",
-    publishedAt: "Ayer",
+    requirement: "read",
+    actionLabel: "Confirmar lectura",
+    publishedAt: "3 dic",
     author: "Aina Soler",
   },
   {
@@ -186,7 +214,12 @@ export const demoNews: NewsPost[] = [
     title: "Últimas plazas para el sopar de germanor",
     excerpt:
       "Quedan 14 plazas disponibles. La opción infantil se puede solicitar durante la inscripción.",
+    detail:
+      "El sopar de germanor continúa abierto con plazas disponibles. La reserva, el cobro y cualquier opción infantil son procesos que deben confirmarse por separado.",
     category: "Aviso",
+    requirement: "action",
+    actionLabel: "Ver actividad",
+    relatedHref: "/actividades",
     publishedAt: "28 nov",
     author: "Núria Gil",
   },
@@ -297,6 +330,7 @@ export const demoTreasury: TreasuryData = {
   monthlyExpenses: 1945.2,
   expenses: demoExpenses,
   fees: [
+    { id: "fee-0", member: "Laura Soler", period: "Noviembre 2026", expected: 24, paid: 0, status: "pending" },
     { id: "fee-1", member: "Aina Soler", period: "Noviembre 2026", expected: 24, paid: 24, status: "paid" },
     { id: "fee-2", member: "Joan Martí", period: "Noviembre 2026", expected: 24, paid: 12, status: "partial" },
     { id: "fee-3", member: "Pau Roca", period: "Noviembre 2026", expected: 18, paid: 0, status: "exempt" },

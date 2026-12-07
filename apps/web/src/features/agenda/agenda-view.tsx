@@ -1,18 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { Icon } from "@/components/ui/icon";
 import { PageHeading } from "@/components/ui/page-heading";
+import { DEMO_REFERENCE_DATE, DEMO_REFERENCE_LABEL } from "@/features/demo/demo-datasets";
+import { useI18n } from "@/lib/i18n";
 import type { AgendaEvent, AttendanceResponse } from "@/types/domain";
-
-const DEMO_TODAY = "2026-12-04";
-const responseLabels: Record<AttendanceResponse, string> = {
-  confirmed: "Voy",
-  maybe: "Quizás",
-  declined: "No voy",
-  pending: "Sin responder",
-};
 
 type ListFilter = "upcoming" | "all" | "history";
 
@@ -24,8 +18,8 @@ function isoDate(date: Date) {
   ].join("-");
 }
 
-function monthLabel(date: Date) {
-  return new Intl.DateTimeFormat("es-ES", {
+function monthLabel(date: Date, locale: "es" | "ca") {
+  return new Intl.DateTimeFormat(locale === "ca" ? "ca-ES" : "es-ES", {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -44,19 +38,41 @@ function calendarDays(month: Date) {
   });
 }
 
-export function AgendaView({ events }: { events: AgendaEvent[] }) {
+export function AgendaView({
+  events,
+  initialEventId,
+}: {
+  events: AgendaEvent[];
+  initialEventId?: string;
+}) {
+  const { locale, t, content } = useI18n();
   const [mode, setMode] = useState<"list" | "calendar">("list");
-  const [filter, setFilter] = useState<ListFilter>("upcoming");
+  const [filter, setFilter] = useState<ListFilter>(() => {
+    const selected = events.find((event) => event.id === initialEventId);
+    return selected && selected.date < DEMO_REFERENCE_DATE ? "all" : "upcoming";
+  });
   const [month, setMonth] = useState(new Date("2026-12-01T00:00:00Z"));
   const [responses, setResponses] = useState<Record<string, AttendanceResponse>>({});
-  const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
+  const [expandedEventId, setExpandedEventId] = useState<string | null>(
+    events.some((event) => event.id === initialEventId) ? initialEventId ?? null : null,
+  );
+
+  useEffect(() => {
+    if (!initialEventId || !events.some((event) => event.id === initialEventId)) return;
+    requestAnimationFrame(() => {
+      document.getElementById(`event-${initialEventId}`)?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    });
+  }, [events, initialEventId]);
 
   const visibleEvents = useMemo(
     () =>
       [...events]
         .filter((event) => {
-          if (filter === "upcoming") return event.date >= DEMO_TODAY;
-          if (filter === "history") return event.date < DEMO_TODAY;
+          if (filter === "upcoming") return event.date >= DEMO_REFERENCE_DATE;
+          if (filter === "history") return event.date < DEMO_REFERENCE_DATE;
           return true;
         })
         .sort((a, b) =>
@@ -76,23 +92,33 @@ export function AgendaView({ events }: { events: AgendaEvent[] }) {
 
   const eventCard = (event: AgendaEvent) => {
     const response = responses[event.id] ?? "pending";
+    const localizedResponseLabels: Record<AttendanceResponse, string> = {
+      confirmed: t("yes"),
+      maybe: t("maybe"),
+      declined: t("no"),
+      pending: t("noResponse"),
+    };
     const isExpanded = expandedEventId === event.id;
-    const monthShort = new Intl.DateTimeFormat("es-ES", {
+    const monthShort = new Intl.DateTimeFormat(locale === "ca" ? "ca-ES" : "es-ES", {
       month: "short",
       timeZone: "UTC",
     }).format(new Date(`${event.date}T12:00:00Z`));
 
     return (
-      <article className="agenda-event" key={event.id}>
+      <article
+        className={`agenda-event${expandedEventId === event.id ? " agenda-event--focused" : ""}`}
+        id={`event-${event.id}`}
+        key={event.id}
+      >
         <div className={`event-date-block${event.type === "Actuación" ? " event-date-block--warm" : ""}`}>
           <strong>{event.date.slice(-2)}</strong>
           <span>{monthShort.toUpperCase()}</span>
         </div>
         <div className="agenda-event-body">
           <div className="event-title-line">
-            <span className="event-kind">{event.type}</span>
-            {event.status === "changed" && <span className="changed-label">Hora actualizada</span>}
-            {event.status === "cancelled" && <span className="changed-label">Cancelado</span>}
+            <span className="event-kind">{content(event.type)}</span>
+            {event.status === "changed" && <span className="changed-label">{locale === "ca" ? "Hora actualitzada" : "Hora actualizada"}</span>}
+            {event.status === "cancelled" && <span className="changed-label">{locale === "ca" ? "Cancel·lat" : "Cancelado"}</span>}
           </div>
           <h2>{event.title}</h2>
           <p>
@@ -101,15 +127,15 @@ export function AgendaView({ events }: { events: AgendaEvent[] }) {
             <Icon name="map-pin" size={14} />
             {event.location}
           </p>
-          <div className="event-attendance-summary" aria-label="Respuestas de demostración del grupo">
-            <span><strong>{event.confirmed}</strong> han dicho que van</span>
-            <span>{event.maybe} quizás</span>
-            <span>{event.declined} no van</span>
+          <div className="event-attendance-summary" aria-label={locale === "ca" ? "Respostes de demostració del grup" : "Respuestas de demostración del grupo"}>
+            <span><strong>{event.confirmed}</strong> {locale === "ca" ? "han dit que hi van" : "han dicho que van"}</span>
+            <span>{event.maybe} {t("maybe").toLocaleLowerCase()}</span>
+            <span>{event.declined} {locale === "ca" ? "no hi van" : "no van"}</span>
           </div>
           {event.relatedActivity && <small className="activity-payment-note">{event.relatedActivity}</small>}
 
-          <p><strong>Tu respuesta en esta demo</strong> · {responseLabels[response]}</p>
-          <div className="rsvp-actions" role="group" aria-label={`Responder a ${event.title}`}>
+          <p><strong>{t("yourResponseDemo")}</strong> · {localizedResponseLabels[response]}</p>
+          <div className="rsvp-actions" role="group" aria-label={`${locale === "ca" ? "Respondre a" : "Responder a"} ${event.title}`}>
             {(["confirmed", "maybe", "declined"] as AttendanceResponse[]).map((value) => (
               <button
                 className={response === value ? `is-selected is-${value}` : ""}
@@ -123,13 +149,13 @@ export function AgendaView({ events }: { events: AgendaEvent[] }) {
                 }
               >
                 {value === "confirmed" && <Icon name="check" size={16} />}
-                {responseLabels[value]}
+                {localizedResponseLabels[value]}
               </button>
             ))}
           </div>
           {response !== "pending" && (
             <p className="rsvp-feedback" role="status">
-              Respuesta local seleccionada: {responseLabels[response]}. No se ha enviado ni registrado.
+              {t("responseLocal")}: {localizedResponseLabels[response]}. {t("notSent")}
             </p>
           )}
           <button
@@ -138,16 +164,18 @@ export function AgendaView({ events }: { events: AgendaEvent[] }) {
             aria-expanded={isExpanded}
             onClick={() => setExpandedEventId(isExpanded ? null : event.id)}
           >
-            {isExpanded ? "Ocultar detalles" : "Ver detalles"}
+            {isExpanded ? (locale === "ca" ? "Amagar detalls" : "Ocultar detalles") : (locale === "ca" ? "Veure detalls" : "Ver detalles")}
             <Icon name="chevron-right" size={15} />
           </button>
           {isExpanded && (
             <div className="agenda-event-detail">
-              <p>{event.dateLabel}. Capacidad prevista: {event.capacity} personas.</p>
+              <p>{new Intl.DateTimeFormat(locale === "ca" ? "ca-ES" : "es-ES", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${event.date}T12:00:00Z`))}. {locale === "ca" ? "Capacitat prevista" : "Capacidad prevista"}: {event.capacity} {locale === "ca" ? "persones" : "personas"}.</p>
               <p>
-                Estas cifras y tu respuesta son RSVP de demostración, no control de presencia:
-                no queda constancia de asistencia real.
+                {locale === "ca"
+                  ? "Aquestes xifres i la teva resposta són RSVP de demostració, no control de presència: no queda constància d’assistència real."
+                  : "Estas cifras y tu respuesta son RSVP de demostración, no control de presencia: no queda constancia de asistencia real."}
               </p>
+              <p><strong>{t("realAttendance")}:</strong> {t("notRegisteredDemo")}.</p>
             </div>
           )}
         </div>
@@ -158,24 +186,24 @@ export function AgendaView({ events }: { events: AgendaEvent[] }) {
   return (
     <div className="page-content agenda-page">
       <PageHeading
-        eyebrow="Organización"
-        title="Agenda de la colla"
-        description="Encuentra el próximo compromiso y responde desde el móvil o consulta el calendario."
+        eyebrow={locale === "ca" ? "Organització" : "Organización"}
+        title={t("collaAgenda")}
+        description={t("agendaDescription")}
         action={<DemoBadge />}
       />
       <div className="demo-disclaimer">
         <Icon name="shield" size={16} />
-        Agenda local de demostración: las respuestas solo duran en esta pantalla y no registran asistencia.
+        <span><strong>{locale === "ca" ? `Situació de demo del 7 de desembre de 2026.` : `Situación de demo del ${DEMO_REFERENCE_LABEL}.`}</strong> {t("agendaDemo")}</span>
       </div>
 
-      <div className="segmented-tabs" role="group" aria-label="Presentación de la agenda">
+      <div className="segmented-tabs" role="group" aria-label={locale === "ca" ? "Presentació de l’agenda" : "Presentación de la agenda"}>
         <button
           className={mode === "list" ? "is-active" : ""}
           type="button"
           aria-pressed={mode === "list"}
           onClick={() => setMode("list")}
         >
-          Lista
+          {t("list")}
         </button>
         <button
           className={mode === "calendar" ? "is-active" : ""}
@@ -183,17 +211,17 @@ export function AgendaView({ events }: { events: AgendaEvent[] }) {
           aria-pressed={mode === "calendar"}
           onClick={() => setMode("calendar")}
         >
-          Calendario
+          {t("calendar")}
         </button>
       </div>
 
       {mode === "list" ? (
-        <section className="agenda-list-panel" aria-label="Lista de compromisos">
-          <div className="segmented-tabs compact" role="group" aria-label="Periodo de agenda">
+        <section className="agenda-list-panel" aria-label={locale === "ca" ? "Llista de compromisos" : "Lista de compromisos"}>
+          <div className="segmented-tabs compact" role="group" aria-label={locale === "ca" ? "Període d’agenda" : "Periodo de agenda"}>
             {([
-              ["upcoming", "Próximos"],
+              ["upcoming", locale === "ca" ? "Propers" : "Próximos"],
               ["all", "Todos"],
-              ["history", "Histórico"],
+              ["history", t("history")],
             ] as const).map(([value, label]) => (
               <button
                 className={filter === value ? "is-active" : ""}
@@ -210,20 +238,20 @@ export function AgendaView({ events }: { events: AgendaEvent[] }) {
             visibleEvents.map(eventCard)
           ) : (
             <div className="panel empty-search">
-              <h2>No hay compromisos en este periodo</h2>
-              <p>Elige Todos o desplázate por el calendario para explorar la demo.</p>
+              <h2>{locale === "ca" ? "No hi ha compromisos en aquest període" : "No hay compromisos en este periodo"}</h2>
+              <p>{locale === "ca" ? "Tria Tots o desplaça’t pel calendari per explorar la demo." : "Elige Todos o desplázate por el calendario para explorar la demo."}</p>
             </div>
           )}
         </section>
       ) : (
-        <section className="panel calendar-panel" aria-label="Calendario de compromisos">
+        <section className="panel calendar-panel" aria-label={locale === "ca" ? "Calendari de compromisos" : "Calendario de compromisos"}>
           <div className="calendar-toolbar">
             <div>
               <p className="panel-eyebrow">Calendario de demo</p>
-              <h2>{monthLabel(month)}</h2>
+              <h2>{monthLabel(month, locale)}</h2>
             </div>
             <div className="calendar-actions">
-              <button className="icon-button" type="button" aria-label="Mes anterior" onClick={() => moveMonth(-1)}>
+              <button className="icon-button" type="button" aria-label={t("previousMonth")} onClick={() => moveMonth(-1)}>
                 <Icon name="chevron-right" className="rotate-180" size={18} />
               </button>
               <button
@@ -231,9 +259,9 @@ export function AgendaView({ events }: { events: AgendaEvent[] }) {
                 type="button"
                 onClick={() => setMonth(new Date("2026-12-01T00:00:00Z"))}
               >
-                Hoy
+                {t("demoMonth")}
               </button>
-              <button className="icon-button" type="button" aria-label="Mes siguiente" onClick={() => moveMonth(1)}>
+              <button className="icon-button" type="button" aria-label={t("nextMonth")} onClick={() => moveMonth(1)}>
                 <Icon name="chevron-right" size={18} />
               </button>
             </div>
@@ -247,9 +275,9 @@ export function AgendaView({ events }: { events: AgendaEvent[] }) {
               const dayEvents = events.filter((event) => event.date === dateString);
               return (
                 <div
-                  className={`calendar-day${date.getUTCMonth() !== month.getUTCMonth() ? " outside-month" : ""}${dateString === DEMO_TODAY ? " today" : ""}`}
+                  className={`calendar-day${date.getUTCMonth() !== month.getUTCMonth() ? " outside-month" : ""}${dateString === DEMO_REFERENCE_DATE ? " today" : ""}`}
                   key={dateString}
-                  aria-label={`${date.toLocaleDateString("es-ES", { timeZone: "UTC" })}${dayEvents.length ? `: ${dayEvents.map((event) => event.title).join(", ")}` : ""}`}
+                  aria-label={`${date.toLocaleDateString(locale === "ca" ? "ca-ES" : "es-ES", { timeZone: "UTC" })}${dayEvents.length ? `: ${dayEvents.map((event) => event.title).join(", ")}` : ""}`}
                 >
                   <span>{date.getUTCDate()}</span>
                   {dayEvents.map((event) => (
@@ -267,7 +295,7 @@ export function AgendaView({ events }: { events: AgendaEvent[] }) {
             <span><i className="key-green" />Actividad</span>
           </div>
           <div className="agenda-list-panel">
-            <h2>Compromisos de {monthLabel(month)}</h2>
+            <h2>{locale === "ca" ? "Compromisos de" : "Compromisos de"} {monthLabel(month, locale)}</h2>
             {monthEvents.length ? monthEvents.map(eventCard) : (
               <p>No hay compromisos registrados para este mes en la demo.</p>
             )}

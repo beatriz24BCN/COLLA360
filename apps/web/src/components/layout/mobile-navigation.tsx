@@ -7,6 +7,7 @@ import { Brand } from "@/components/brand/brand";
 import { Icon } from "@/components/ui/icon";
 import { navigationGroups, navigationItems } from "@/lib/navigation";
 import { useDialog } from "@/lib/use-dialog";
+import { useI18n } from "@/lib/i18n";
 import type { IconName } from "@/types/domain";
 
 const primaryMobileItems = navigationItems.filter((item) => ["inicio", "agenda"].includes(item.id));
@@ -27,6 +28,7 @@ function isActivePath(pathname: string, href: string) {
 
 export function MobileHeader() {
   const pathname = usePathname();
+  const { t } = useI18n();
 
   return (
     <header className="mobile-header">
@@ -35,11 +37,11 @@ export function MobileHeader() {
         <Link
           className="icon-button"
           href={alertsItem.href}
-          aria-label="Abrir avisos"
+          aria-label={t("openNotices")}
           aria-current={isActivePath(pathname, alertsItem.href) ? "page" : undefined}
         >
           <Icon name="bell" />
-          <span className="notification-dot" />
+          <span className="sr-only">{t("notices")} {t("demo")}</span>
         </Link>
       </div>
     </header>
@@ -48,6 +50,7 @@ export function MobileHeader() {
 
 export function MobileBottomNavigation() {
   const pathname = usePathname();
+  const { t } = useI18n();
   const [dialog, setDialog] = useState<"action" | "more" | null>(null);
   const moreActive =
     !pathname.startsWith("/noticias") &&
@@ -57,7 +60,7 @@ export function MobileBottomNavigation() {
 
   return (
     <>
-      <nav className="mobile-bottom-nav" aria-label="Navegación móvil principal">
+      <nav className="mobile-bottom-nav" aria-label={t("mobileNavigation")}>
         <MobileNavLink item={primaryMobileItems[0]} pathname={pathname} />
         <MobileNavLink item={primaryMobileItems[1]} pathname={pathname} />
         <button
@@ -66,13 +69,13 @@ export function MobileBottomNavigation() {
           aria-controls="mobile-action-panel"
           aria-expanded={dialog === "action"}
           aria-haspopup="dialog"
-          aria-label="Abrir acciones rápidas"
+          aria-label={t("quickActions")}
           onClick={() => setDialog("action")}
         >
           <span className="bottom-nav-icon"><Icon name="plus" size={21} /></span>
-          <span>Acción</span>
+          <span>{t("action")}</span>
         </button>
-        <MobileNavLink item={alertsItem} pathname={pathname} label="Avisos" />
+        <MobileNavLink item={alertsItem} pathname={pathname} />
         <button
           className={`bottom-nav-link${dialog === "more" || moreActive ? " bottom-nav-link--active" : ""}`}
           type="button"
@@ -80,11 +83,11 @@ export function MobileBottomNavigation() {
           aria-expanded={dialog === "more"}
           aria-haspopup="dialog"
           aria-current={moreActive ? "page" : undefined}
-          aria-label="Abrir más secciones"
+          aria-label={t("openMore")}
           onClick={() => setDialog("more")}
         >
           <span className="bottom-nav-icon"><Icon name="more" size={21} /></span>
-          <span>Más</span>
+          <span>{t("more")}</span>
         </button>
       </nav>
       {dialog === "action" && <ActionPanel pathname={pathname} onClose={() => setDialog(null)} />}
@@ -96,22 +99,23 @@ export function MobileBottomNavigation() {
 function MobileNavLink({
   item,
   pathname,
-  label = item.label,
 }: {
   item: (typeof navigationItems)[number];
   pathname: string;
-  label?: string;
 }) {
+  const { t } = useI18n();
   const active = isActivePath(pathname, item.href);
+  const localizedLabel =
+    item.id === "inicio" ? t("home") : item.id === "agenda" ? t("agenda") : t("notices");
   return (
     <Link
       className={`bottom-nav-link${active ? " bottom-nav-link--active" : ""}`}
       href={item.href}
       aria-current={active ? "page" : undefined}
-      aria-label={`Ir a ${label}`}
+      aria-label={`${t("continue")} ${localizedLabel}`}
     >
       <span className="bottom-nav-icon"><Icon name={item.icon} size={21} /></span>
-      <span>{label}</span>
+      <span>{localizedLabel}</span>
     </Link>
   );
 }
@@ -127,7 +131,7 @@ function getActionChoices(pathname: string): ActionChoice[] {
   const event: ActionChoice = {
     title: "Responder al próximo evento",
     description: "Abre la agenda; la respuesta es solo de demostración.",
-    href: "/agenda",
+    href: "/agenda?evento=event-3",
     icon: "calendar",
   };
   const expense: ActionChoice = {
@@ -156,8 +160,28 @@ function getActionChoices(pathname: string): ActionChoice[] {
 }
 
 function ActionPanel({ pathname, onClose }: { pathname: string; onClose: () => void }) {
+  const { locale, t } = useI18n();
   const dialogRef = useDialog<HTMLElement>(onClose);
   const choices = getActionChoices(pathname).slice(0, 3);
+  const translatedChoices = choices.map((choice) => ({
+    ...choice,
+    title:
+      choice.icon === "calendar"
+        ? locale === "ca" ? "Respondre al proper esdeveniment" : choice.title
+        : choice.icon === "wallet"
+          ? locale === "ca" ? "Capturar una despesa demo" : choice.title
+          : choice.icon === "activity"
+            ? locale === "ca" ? "Veure activitats" : choice.title
+            : locale === "ca" ? "Revisar notícies i avisos" : choice.title,
+    description:
+      choice.icon === "calendar"
+        ? locale === "ca" ? "Obre l’agenda; la resposta és només de demostració." : choice.description
+        : choice.icon === "wallet"
+          ? locale === "ca" ? "Obre Tresoreria per utilitzar el formulari de demostració." : choice.description
+          : choice.icon === "activity"
+            ? locale === "ca" ? "Consulta i inscripció en una activitat de demo." : choice.description
+            : locale === "ca" ? "Consulta els comunicats disponibles a la demo." : choice.description,
+  }));
 
   return (
     <div className="mobile-menu-backdrop mobile-menu-backdrop--open" onMouseDown={onClose}>
@@ -172,13 +196,13 @@ function ActionPanel({ pathname, onClose }: { pathname: string; onClose: () => v
         tabIndex={-1}
       >
         <div className="mobile-menu-heading">
-          <div><p className="nav-label">Acción contextual</p><h2 id="mobile-action-title">¿Qué quieres hacer?</h2></div>
-          <button className="icon-button" type="button" onClick={onClose} aria-label="Cerrar acciones">
+          <div><p className="nav-label">{t("contextualAction")}</p><h2 id="mobile-action-title">{t("whatToDo")}</h2></div>
+          <button className="icon-button" type="button" onClick={onClose} aria-label={t("closeActions")}>
             <Icon name="close" />
           </button>
         </div>
         <div className="mobile-action-choices">
-          {choices.map((choice) => (
+          {translatedChoices.map((choice) => (
             <Link className="mobile-action-choice" href={choice.href} key={choice.title} onClick={onClose}>
               <span className="module-icon"><Icon name={choice.icon} size={20} /></span>
               <span><strong>{choice.title}</strong><small>{choice.description}</small></span>
@@ -186,14 +210,31 @@ function ActionPanel({ pathname, onClose }: { pathname: string; onClose: () => v
             </Link>
           ))}
         </div>
-        <p className="settings-local-note">Acciones disponibles en esta versión visual de demostración.</p>
+        <p className="settings-local-note">{t("availableDemoActions")}</p>
       </section>
     </div>
   );
 }
 
 function MorePanel({ pathname, onClose }: { pathname: string; onClose: () => void }) {
+  const { locale, t } = useI18n();
   const dialogRef = useDialog<HTMLElement>(onClose);
+  const groupLabels: Record<string, string> = {
+    participar: t("participate"),
+    organizar: t("organize"),
+    gestionar: t("manage"),
+    analizar: t("analyze"),
+    administrar: t("administer"),
+  };
+  const itemLabels: Record<string, string> = {
+    personas: t("people"),
+    tesoreria: t("treasury"),
+    actividades: t("activities"),
+    noticias: t("news"),
+    pinyas: t("pinyas"),
+    informes: t("reports"),
+    configuracion: t("settings"),
+  };
 
   return (
     <div className="mobile-menu-backdrop mobile-menu-backdrop--open" onMouseDown={onClose}>
@@ -203,26 +244,26 @@ function MorePanel({ pathname, onClose }: { pathname: string; onClose: () => voi
         id="mobile-more-panel"
         role="dialog"
         aria-modal="true"
-        aria-label="Más secciones"
+        aria-label={t("more")}
         onMouseDown={(event) => event.stopPropagation()}
         tabIndex={-1}
       >
         <div className="mobile-menu-heading">
           <div className="colla-switcher colla-switcher--mobile">
             <span className="colla-avatar">CB</span>
-            <span className="colla-switcher-copy"><strong>Colla Blaugrana</strong><span>Espacio de trabajo</span></span>
+            <span className="colla-switcher-copy"><strong>Colla Blaugrana</strong><span>{t("demoWorkspace")}</span></span>
           </div>
-          <button className="icon-button" type="button" onClick={onClose} aria-label="Cerrar más secciones">
+          <button className="icon-button" type="button" onClick={onClose} aria-label={t("closeMore")}>
             <Icon name="close" />
           </button>
         </div>
-        <nav aria-label="Todas las secciones">
+        <nav aria-label={t("allSections")}>
           {navigationGroups.map((group) => {
             const items = group.items.filter((item) => moreItemIds.includes(item.id));
             if (!items.length) return null;
             return (
               <section className="mobile-nav-group" key={group.id} aria-labelledby={`mobile-nav-${group.id}`}>
-              <p className="nav-label" id={`mobile-nav-${group.id}`}>{group.label}</p>
+              <p className="nav-label" id={`mobile-nav-${group.id}`}>{groupLabels[group.id]}</p>
               {items.map((item) => {
                 const active = isActivePath(pathname, item.href);
                 return (
@@ -234,7 +275,7 @@ function MorePanel({ pathname, onClose }: { pathname: string; onClose: () => voi
                     aria-current={active ? "page" : undefined}
                   >
                     <Icon name={item.icon} />
-                    <span>{item.label}</span>
+                    <span>{itemLabels[item.id]}</span>
                     <Icon className="nav-chevron" name="chevron-right" size={16} />
                   </Link>
                 );
@@ -245,7 +286,7 @@ function MorePanel({ pathname, onClose }: { pathname: string; onClose: () => voi
         </nav>
         <div className="mobile-profile">
           <span className="avatar">LS</span>
-          <span><strong>Laura Soler</strong><small>Administradora · Demostración</small></span>
+          <span><strong>Laura Soler</strong><small>{locale === "ca" ? "Administradora · Demostració" : "Administradora · Demostración"}</small></span>
         </div>
       </aside>
     </div>

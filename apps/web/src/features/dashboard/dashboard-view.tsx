@@ -1,372 +1,186 @@
+"use client";
+
 import Link from "next/link";
 import { EventCard } from "@/components/dashboard/event-card";
-import { StatCard } from "@/components/dashboard/stat-card";
 import { DemoBadge } from "@/components/ui/demo-badge";
 import { Icon } from "@/components/ui/icon";
 import { PageHeading } from "@/components/ui/page-heading";
-import { demoNews } from "@/features/demo/demo-datasets";
-import type { DashboardData } from "@/types/domain";
-
-const noticeOrigins: Record<string, string> = {
-  "notice-1": "/agenda",
-  "notice-3": "/noticias",
-};
+import { DEMO_REFERENCE_DATE, DEMO_REFERENCE_LABEL, demoNews } from "@/features/demo/demo-datasets";
+import type { DashboardData, EventSummary } from "@/types/domain";
+import { useI18n } from "@/lib/i18n";
 
 export function DashboardView({ data }: { data: DashboardData }) {
+  const { locale, t, content } = useI18n();
   const nextCommitment =
-    data.nextEvents.find((event) => event.kind === "Actuación") ?? data.nextEvents[0];
-  const pendingActions = [
-    {
-      id: "responses",
-      title: "12 respuestas pendientes",
-      description: "Revisa quién aún no ha contestado a la actuación.",
-      href: "/agenda",
-      icon: "people" as const,
-      tone: "blue",
-    },
-    {
-      id: "next-event",
-      title: "Tu próximo ensayo está en agenda",
-      description: "Consulta horario y lugar antes de la semana.",
-      href: "/agenda",
-      icon: "calendar" as const,
-      tone: "coral",
-    },
-    {
-      id: "circular",
-      title: "Novedad con cambios de última hora",
-      description: "Consulta el comunicado de la Diada d’Hivern.",
-      href: "/noticias",
-      icon: "news" as const,
-      tone: "green",
-    },
-  ].slice(0, 3);
+    [...data.nextEvents]
+      .filter((event) => event.date >= DEMO_REFERENCE_DATE)
+      .sort((a, b) => a.date.localeCompare(b.date))[0] ?? data.nextEvents[0];
+  const nextEventHref = nextCommitment
+    ? `/agenda?evento=${encodeURIComponent(nextCommitment.id)}`
+    : "/agenda";
 
   return (
-    <div className="page-content dashboard-page">
-      <div className="dashboard-desktop">
-        <PageHeading
-          eyebrow={`Buenos días, Laura · ${data.periodLabel}`}
-          title="Todo listo para tirar castells."
-          description="El pulso de la colla, lo que viene y las decisiones que esperan tu atención."
-          action={
-            <Link className="button button--secondary dashboard-header-action" href="/agenda">
-              <Icon name="calendar" size={18} />
-              Ver agenda
-            </Link>
-          }
-        />
+    <div className="page-content dashboard-page dashboard-mvp">
+      <PageHeading
+        eyebrow={`${data.collaName} · Situación de demo del ${DEMO_REFERENCE_LABEL}`}
+        title={t("morningLaura")}
+        description={t("dashboardIntro")}
+        action={<DemoBadge />}
+      />
 
-        <section className="dashboard-hero" aria-label="Resumen general">
-          <div className="hero-copy">
-            <span className="hero-kicker">
-              <Icon name="sparkles" size={14} />
-              La próxima diada se acerca
-            </span>
-            <h2>Una colla coordinada<br />empieza por estar informada.</h2>
-            <p>
-              Hay <strong>{data.nextEvents.length} compromisos próximos</strong> y
-              {" "}<strong>12 confirmaciones pendientes</strong> en la demo.
+      <section className="dashboard-context" aria-label={locale === "ca" ? "Context de la demostració" : "Contexto de la demostración"}>
+        <span className="person-context">
+          <span className="avatar">LS</span>
+          <span><strong>Laura Soler</strong><small>{t("personalDemo")}</small></span>
+        </span>
+        <p><Icon name="shield" size={15} /> {t("demoNotice")}</p>
+      </section>
+
+      {nextCommitment && (
+        <section className="dashboard-next" aria-labelledby="next-commitment-title">
+          <div className="dashboard-next-date" aria-hidden="true">
+            <span>{nextCommitment.dateLabel.split(",")[0]}</span>
+            <strong>{nextCommitment.date.slice(-2)}</strong>
+            <small>DIC</small>
+          </div>
+          <div className="dashboard-next-copy">
+            <span className={`event-kind${nextCommitment.kind === "Actuación" ? " event-kind--warm" : ""}`}>{content(nextCommitment.kind)}</span>
+            <p className="panel-eyebrow">{t("nextCommitment")}</p>
+            <h2 id="next-commitment-title">{nextCommitment.title}</h2>
+            <div className="dashboard-next-meta">
+              <span><Icon name="clock" size={16} />{nextCommitment.dateLabel} · {nextCommitment.time}</span>
+              <span><Icon name="map-pin" size={16} />{nextCommitment.location}</span>
+            </div>
+            <p className="dashboard-response">
+              <strong>{responseLabel(nextCommitment, locale)}</strong>
+              {nextCommitment.responseDeadline && <span>· Responde antes del {nextCommitment.responseDeadline}</span>}
             </p>
-            <Link className="button button--hero" href="/agenda">
-              Revisar la semana
-              <Icon name="chevron-right" size={16} />
-            </Link>
           </div>
-          <div className="hero-structure" aria-hidden="true">
-            <span className="hero-orbit" />
-            <div className="castle-figure">
-              <i className="castle-person castle-person--top" />
-              <i className="castle-person castle-person--left" />
-              <i className="castle-person castle-person--right" />
-              <i className="castle-person castle-person--base-a" />
-              <i className="castle-person castle-person--base-b" />
-              <i className="castle-person castle-person--base-c" />
-            </div>
-            <div className="hero-date">
-              <strong>06</strong>
-              <span>DIC</span>
-            </div>
-          </div>
+          <Link className="button button--primary" href={nextEventHref}>
+            {t("reviewRespond")}
+            <Icon name="chevron-right" size={17} />
+          </Link>
         </section>
+      )}
 
-        <div className="demo-disclaimer">
-          <Icon name="shield" size={16} />
-          Datos de demostración. Las respuestas, decisiones y cambios de esta pantalla son locales.
-          <DemoBadge compact />
+      <section className="dashboard-priority-section" aria-labelledby="pending-title">
+        <div className="section-heading">
+          <div><p className="panel-eyebrow">{t("forYou")}</p><h2 id="pending-title">{t("pendingTasks")}</h2></div>
+          <span className="demo-only-label">{t("demoShort")}</span>
         </div>
-
-        <section className="stats-grid" aria-label="Indicadores generales no financieros">
-          <StatCard
-            icon="users"
-            label="Miembros"
-            value={String(data.membersCount)}
-            detail="Dato agregado de la demo"
+        <div className="dashboard-priority-grid">
+          <TaskCard
+            icon="calendar"
+            title={locale === "ca" ? "Confirmar el Sopar de germanor" : "Confirmar el Sopar de germanor"}
+            description={locale === "ca" ? "La teva resposta segueix pendent per a la propera activitat." : "Tu respuesta sigue pendiente para la próxima actividad."}
+            meta={locale === "ca" ? "Termini: 10 des · 20:00" : "Plazo: 10 dic · 20:00"}
+            href={nextEventHref}
+            action={t("respond")}
             tone="blue"
           />
-          <StatCard
-            icon="people"
-            label="Miembros activos"
-            value={String(data.activeMembersCount)}
-            detail="Dato agregado, sin listado personal"
-            tone="green"
-          />
-          <StatCard
-            icon="calendar"
-            label="Próximos compromisos"
-            value={String(data.nextEvents.length)}
-            detail="Ensayo y actuación mostrados"
+          <TaskCard
+            icon="news"
+            title={locale === "ca" ? "Consultar les places disponibles" : "Consultar las plazas disponibles"}
+            description={locale === "ca" ? "Revisa l’avís vigent del Sopar de germanor." : "Revisa el aviso vigente del Sopar de germanor."}
+            meta={locale === "ca" ? "Avís de l’activitat del 12 des" : "Aviso de la actividad del 12 dic"}
+            href="/noticias?aviso=news-3"
+            action={t("seeNotice")}
             tone="coral"
           />
-          <StatCard
-            icon="news"
-            label="Novedades"
-            value={String(demoNews.length)}
-            detail="Comunicados disponibles en demo"
-            tone="amber"
+          <TaskCard
+            icon="wallet"
+            title={locale === "ca" ? "Revisar la teva quota de novembre" : "Revisar tu cuota de noviembre"}
+            description={locale === "ca" ? "Consulta l’estat personal de demostració i el seu detall." : "Consulta el estado personal de demostración y su detalle."}
+            meta={locale === "ca" ? "Informació personal" : "Información personal"}
+            href="/tesoreria?seccion=mine"
+            action={t("seeQuota")}
+            tone="green"
           />
-        </section>
-
-        <AttentionStrip actions={pendingActions} />
-
-        <div className="dashboard-grid">
-          <section className="panel upcoming-panel">
-            <div className="panel-heading">
-              <div>
-                <p className="panel-eyebrow">Tu agenda</p>
-                <h2>Próximos eventos</h2>
-              </div>
-              <Link className="text-link" href="/agenda">
-                Ver agenda
-                <Icon name="chevron-right" size={15} />
-              </Link>
-            </div>
-            <div className="events-grid">
-              {data.nextEvents.map((event, index) => (
-                <EventCard event={event} featured={index === 0} key={event.id} />
-              ))}
-            </div>
-          </section>
-
-          <section className="panel notices-panel" aria-labelledby="desktop-notices-title">
-            <div className="panel-heading">
-              <div>
-                <p className="panel-eyebrow">Pendientes</p>
-                <h2 id="desktop-notices-title">Avisos importantes</h2>
-              </div>
-              <Icon name="bell" size={18} />
-            </div>
-            <NoticeList notices={data.notices} />
-          </section>
-
-          <section className="panel movements-panel dashboard-news-panel">
-            <div className="panel-heading">
-              <div>
-                <p className="panel-eyebrow">Actividad de la colla</p>
-                <h2>Cambios y novedades recientes</h2>
-              </div>
-              <Link className="text-link" href="/noticias">
-                Ver noticias
-                <Icon name="chevron-right" size={15} />
-              </Link>
-            </div>
-            <div className="dashboard-news-summary">
-              {demoNews.slice(0, 2).map((post) => (
-                <article key={post.id}>
-                  <span className="event-kind">{post.category}</span>
-                  <h3>{post.title}</h3>
-                  <p>{post.excerpt}</p>
-                  <small>{post.author} · {post.publishedAt}</small>
-                </article>
-              ))}
-            </div>
-          </section>
-
-          <details className="panel dashboard-secondary-metrics">
-            <summary className="panel-heading">
-              <span>
-                <span className="panel-eyebrow">Indicadores secundarios</span>
-                <strong>Ver contexto general de la demo</strong>
-              </span>
-              <span>Mostrar u ocultar</span>
-            </summary>
-            <div className="dashboard-detail-grid">
-              <div><Icon name="calendar" size={18} /><span><strong>{data.nextEvents.length}</strong><small>Próximos eventos</small></span></div>
-              <div><Icon name="people" size={18} /><span><strong>12</strong><small>Respuestas pendientes demo</small></span></div>
-              <div><Icon name="news" size={18} /><span><strong>{demoNews.length}</strong><small>Novedades disponibles</small></span></div>
-            </div>
-            <p className="settings-local-note">
-              Los indicadores no incluyen importes, movimientos, contactos ni listados de personas.
-            </p>
-          </details>
         </div>
-      </div>
+      </section>
 
-      <div className="dashboard-mobile">
-        <div className="mobile-greeting">
-          <div>
-            <p>{data.collaName}</p>
-            <h1>Bon dia, Laura</h1>
-          </div>
-          <DemoBadge compact />
-        </div>
-
-        <div className="demo-disclaimer">
-          <Icon name="shield" size={16} />
-          Demo local con datos ficticios: las respuestas y cambios no se guardan ni tienen efecto real.
-        </div>
-
-        {nextCommitment && (
-          <section className="panel upcoming-panel" aria-labelledby="mobile-next-commitment-title">
-            <div className="panel-heading">
-              <div>
-                <p className="panel-eyebrow">Tu próximo compromiso</p>
-                <h2 id="mobile-next-commitment-title">{nextCommitment.title}</h2>
-              </div>
-              <Link className="text-link" href="/agenda">
-                Abrir agenda
-                <Icon name="chevron-right" size={15} />
-              </Link>
-            </div>
-            <span className={`event-kind${nextCommitment.kind === "Actuación" ? " event-kind--warm" : ""}`}>
-              {nextCommitment.kind}
-            </span>
-            <p>{nextCommitment.dateLabel} · {nextCommitment.time}</p>
-            <p><Icon name="map-pin" size={14} /> {nextCommitment.location}</p>
-            <p className="event-attendance-summary">
-              {nextCommitment.attendanceConfirmed} respuestas afirmativas de demo; no confirman asistencia real.
-            </p>
-            <Link className="button button--primary" href="/agenda">
-              Revisar y responder
-              <Icon name="chevron-right" size={16} />
-            </Link>
-          </section>
-        )}
-
-        <section aria-labelledby="mobile-pending-actions-title">
-          <h2 id="mobile-pending-actions-title" className="sr-only">Acciones pendientes</h2>
-          <AttentionStrip actions={pendingActions} />
-        </section>
-
-        <section className="panel notices-panel" aria-labelledby="mobile-notices-title">
+      <div className="dashboard-main-grid">
+        <section className="panel dashboard-events" aria-labelledby="events-title">
           <div className="panel-heading">
-            <div>
-              <p className="panel-eyebrow">No te lo pierdas</p>
-              <h2 id="mobile-notices-title">Avisos importantes</h2>
-            </div>
-            <Icon name="bell" size={18} />
+            <div><p className="panel-eyebrow">{t("upcomingCalendar")}</p><h2 id="events-title">{t("collaAgenda")}</h2></div>
+            <Link className="text-link" href="/agenda">{locale === "ca" ? "Veure agenda" : "Ver agenda"} <Icon name="chevron-right" size={15} /></Link>
           </div>
-          <NoticeList notices={data.notices} />
+          <div className="dashboard-events-grid">
+            {data.nextEvents.map((event, index) => (
+              <EventCard event={event} featured={index === 0} key={event.id} />
+            ))}
+          </div>
         </section>
 
-        <section className="panel" aria-labelledby="mobile-activity-title">
+        <section className="panel dashboard-notices" aria-labelledby="notices-title">
           <div className="panel-heading">
-            <div>
-              <p className="panel-eyebrow">Actividad relevante</p>
-              <h2 id="mobile-activity-title">Últimas novedades para ti</h2>
-            </div>
-            <Link className="text-link" href="/noticias">
-              Ver noticias
-              <Icon name="chevron-right" size={15} />
-            </Link>
+            <div><p className="panel-eyebrow">{t("importantInfo")}</p><h2 id="notices-title">{t("collaNotices")}</h2></div>
+            <Link className="text-link" href="/noticias">{t("all")} <Icon name="chevron-right" size={15} /></Link>
           </div>
-          <div className="news-grid">
-            {demoNews.slice(0, 2).map((post) => (
-              <article className="news-card" key={post.id}>
-                <span className="event-kind">{post.category}</span>
-                <h3>{post.title}</h3>
-                <p>{post.excerpt}</p>
-                <small>{post.publishedAt}</small>
-                <Link className="card-link" href="/noticias">
-                  Leer en Noticias
-                  <Icon name="chevron-right" size={15} />
+          <div className="dashboard-notice-list">
+            {demoNews.slice(0, 3).map((post, index) => (
+              <article key={post.id}>
+                <span className={`notice-indicator notice-indicator--${index === 0 ? "warning" : "info"}`} aria-hidden="true" />
+                <div>
+                  <span className="event-kind">{content(post.category)}</span>
+                  <h3>{content(post.title)}</h3>
+                  <p>{content(post.excerpt)}</p>
+                  <small>{post.publishedAt}</small>
+                </div>
+                <Link className="icon-button" href={`/noticias?aviso=${encodeURIComponent(post.id)}`} aria-label={`Abrir aviso: ${post.title}`}>
+                  <Icon name="chevron-right" size={17} />
                 </Link>
               </article>
             ))}
           </div>
         </section>
-
-        <details className="panel">
-          <summary className="panel-heading">
-            <span>
-              <span className="panel-eyebrow">Vista secundaria</span>
-              <strong>Métricas generales</strong>
-            </span>
-            <span>Mostrar u ocultar</span>
-          </summary>
-          <div className="stats-grid" aria-label="Métricas generales de demostración">
-            <article className="stat-card">
-              <Icon name="calendar" size={20} />
-              <span><strong>{data.nextEvents.length}</strong><small>Compromisos en el resumen</small></span>
-            </article>
-            <article className="stat-card">
-              <Icon name="users" size={20} />
-              <span><strong>{data.membersCount}</strong><small>Miembros totales agregados</small></span>
-            </article>
-            <article className="stat-card">
-              <Icon name="people" size={20} />
-              <span><strong>{data.activeMembersCount}</strong><small>Miembros activos agregados</small></span>
-            </article>
-            <article className="stat-card">
-              <Icon name="news" size={20} />
-              <span><strong>{demoNews.length}</strong><small>Novedades en la demo</small></span>
-            </article>
-          </div>
-          <p>Se ocultan importes, movimientos y listados de personas; consulta sus áreas autorizadas.</p>
-        </details>
       </div>
+
+      <details className="panel dashboard-secondary">
+        <summary>
+          <span><span className="panel-eyebrow">{t("generalView")}</span><strong>{t("collaInfo")}</strong></span>
+          <span>{t("showFigures")} <Icon name="chevron-right" size={16} /></span>
+        </summary>
+        <div className="dashboard-secondary-stats">
+          <div><Icon name="users" size={19} /><span><strong>{data.membersCount}</strong><small>{t("membersDemo")}</small></span></div>
+          <div><Icon name="people" size={19} /><span><strong>{data.activeMembersCount}</strong><small>{t("activeDemo")}</small></span></div>
+          <div><Icon name="calendar" size={19} /><span><strong>{data.nextEvents.length}</strong><small>{t("summaryCommitments")}</small></span></div>
+        </div>
+        <p className="settings-local-note">{t("figuresCaveat")}</p>
+      </details>
     </div>
   );
 }
 
-function AttentionStrip({
-  actions,
-}: {
-  actions: Array<{
-    id: string;
-    title: string;
-    description: string;
-    href: string;
-    icon: "people" | "calendar" | "news";
-    tone: string;
-  }>;
-}) {
-  return (
-    <section className="dashboard-attention-strip" aria-label="Acciones pendientes">
-      {actions.map((action) => (
-        <div key={action.id}>
-          <span className={`attention-icon attention-icon--${action.tone}`}>
-            <Icon name={action.icon} size={18} />
-          </span>
-          <p>
-            <strong>{action.title}</strong>
-            <span>{action.description}</span>
-          </p>
-          <Link href={action.href}>Abrir</Link>
-        </div>
-      ))}
-    </section>
-  );
+function responseLabel(event: EventSummary, locale: "es" | "ca") {
+  if (event.personalResponse === "confirmed") return locale === "ca" ? "Ja has respost: Hi vaig" : "Ya has respondido: Voy";
+  if (event.personalResponse === "maybe") return locale === "ca" ? "Ja has respost: Potser" : "Ya has respondido: Quizás";
+  if (event.personalResponse === "declined") return locale === "ca" ? "Ja has respost: No hi vaig" : "Ya has respondido: No voy";
+  return locale === "ca" ? "La teva resposta està pendent" : "Tu respuesta está pendiente";
 }
 
-function NoticeList({
-  notices,
+function TaskCard({
+  icon,
+  title,
+  description,
+  meta,
+  href,
+  action,
+  tone,
 }: {
-  notices: DashboardData["notices"];
+  icon: "calendar" | "news" | "wallet";
+  title: string;
+  description: string;
+  meta: string;
+  href: string;
+  action: string;
+  tone: "blue" | "coral" | "green";
 }) {
   return (
-    <ul className="notice-list">
-      {notices.filter((notice) => notice.id !== "notice-2").map((notice) => (
-        <li key={notice.id}>
-          <span className={`notice-indicator notice-indicator--${notice.tone}`} aria-hidden="true" />
-          <span>
-            <strong>{notice.title}</strong>
-            <p>{notice.description}</p>
-            <small>{notice.dateLabel}</small>{" "}
-            <Link href={noticeOrigins[notice.id] ?? "/noticias"}>Ver origen</Link>
-          </span>
-        </li>
-      ))}
-    </ul>
+    <article className={`dashboard-task dashboard-task--${tone}`}>
+      <span className="module-icon"><Icon name={icon} size={20} /></span>
+      <div><h3>{title}</h3><p>{description}</p><small>{meta}</small></div>
+      <Link className="text-link" href={href}>{action}<Icon name="chevron-right" size={15} /></Link>
+    </article>
   );
 }
