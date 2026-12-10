@@ -48,10 +48,10 @@ export const demoDashboardData: DashboardData = {
     },
   ],
   treasury: {
-    balance: demoTreasury.accountedBalance,
-    monthlyIncome: demoTreasury.monthlyIncome,
-    monthlyExpenses: demoTreasury.monthlyExpenses,
-    pendingFees: demoTreasury.pendingFees,
+    balance: demoTreasury.accountedBalance / 100,
+    monthlyIncome: demoTreasury.monthlyIncome / 100,
+    monthlyExpenses: demoTreasury.monthlyExpenses / 100,
+    pendingFees: demoTreasury.pendingFees / 100,
     pendingFeesMembers: 21,
   },
   movements: [

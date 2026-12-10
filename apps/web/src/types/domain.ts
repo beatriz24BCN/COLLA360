@@ -160,21 +160,30 @@ export interface NewsPost {
   featured?: boolean;
 }
 
-export type ExpenseStatus = "draft" | "pending" | "approved" | "rejected";
+export type ExpenseStatus =
+  | "draft"
+  | "submitted"
+  | "pending"
+  | "changes_requested"
+  | "approved"
+  | "rejected";
+export type AccountingStatus = "not_posted" | "posted" | "reversed";
 
 export interface Expense {
   id: string;
   reference: string;
   concept: string;
   description: string;
-  amount: number;
+  amountCents: number;
   date: string;
   category: string;
   provider: string;
   owner: string;
+  ownerId: string;
   account: string;
   activity: string;
   status: ExpenseStatus;
+  accountingStatus: AccountingStatus;
   hasReceipt: boolean;
   receiptName?: string;
   observations?: string;
@@ -182,16 +191,91 @@ export interface Expense {
   history: string[];
 }
 
-export interface FeeSummary {
+export type FeeAssignmentStatus =
+  | "pending"
+  | "partial"
+  | "paid"
+  | "overdue"
+  | "exempt"
+  | "cancelled"
+  | "pending_confirmation";
+
+export interface FeeAssignment {
   id: string;
+  definitionId: string;
+  memberId: string;
   member: string;
+  concept: string;
   period: string;
-  expected: number;
-  paid: number;
-  status: "pending" | "partial" | "paid" | "exempt";
+  expectedAmount: number;
+  exemptAmount: number;
+  collectedAmount: number;
+  outstandingAmount: number;
+  dueDate: string;
+  status: FeeAssignmentStatus;
+  receiptAvailable: boolean;
+}
+
+export type PaymentStatus = "pending_confirmation" | "confirmed" | "unallocated" | "reversed";
+
+export interface PaymentAllocation {
+  id: string;
+  paymentId: string;
+  feeAssignmentId: string;
+  amount: number;
+}
+
+export interface TreasuryPayment {
+  id: string;
+  memberId: string;
+  member: string;
+  amount: number;
+  currency: "EUR";
+  effectiveDate: string;
+  method: "transfer" | "cash" | "card" | "other";
+  reference: string;
+  account: string;
+  status: PaymentStatus;
+  allocationIds: string[];
+  hasReceipt: boolean;
+}
+
+export interface EconomicMovement {
+  id: string;
+  date: string;
+  concept: string;
+  amount: number;
+  currency: "EUR";
+  direction: "income" | "expense";
+  sourceType: "payment" | "expense" | "adjustment";
+  sourceId?: string;
+  status: "pending" | "posted" | "reconciled";
+}
+
+export interface ReconciliationItem {
+  id: string;
+  label: string;
+  amount: number;
+  kind: "unreflected" | "unregistered" | "unidentified" | "explained";
+  state: "pending" | "explained";
+  evidence?: string;
+}
+
+export interface TreasuryReconciliation {
+  id: string;
+  account: string;
+  cutoffDate: string;
+  accountedBalance: number;
+  bankBalance: number;
+  difference: number;
+  status: "open" | "closed";
+  items: ReconciliationItem[];
 }
 
 export interface TreasuryData {
+  currency: "EUR";
+  period: string;
+  scope: "colla";
   accountedBalance: number;
   bankBalance: number;
   pendingApproval: number;
@@ -199,7 +283,11 @@ export interface TreasuryData {
   monthlyIncome: number;
   monthlyExpenses: number;
   expenses: Expense[];
-  fees: FeeSummary[];
+  fees: FeeAssignment[];
+  payments: TreasuryPayment[];
+  allocations: PaymentAllocation[];
+  movements: EconomicMovement[];
+  reconciliation: TreasuryReconciliation;
   categorySpending: Array<{ category: string; amount: number; budget: number }>;
 }
 

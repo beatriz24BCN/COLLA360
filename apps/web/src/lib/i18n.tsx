@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 export type Locale = "es" | "ca";
 
@@ -267,17 +267,37 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocale] = useState<Locale>("es");
 
   useEffect(() => {
+    try {
+      const savedLocale = window.localStorage.getItem("colla360-locale");
+      if (savedLocale === "es" || savedLocale === "ca") {
+        requestAnimationFrame(() => setLocale(savedLocale));
+      }
+    } catch {
+      // Storage can be unavailable in privacy-restricted contexts; the session still works.
+    }
+  }, []);
+
+  useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
+
+  const changeLocale = useCallback((nextLocale: Locale) => {
+    setLocale(nextLocale);
+    try {
+      window.localStorage.setItem("colla360-locale", nextLocale);
+    } catch {
+      // The in-memory preference remains usable when persistent storage is unavailable.
+    }
+  }, []);
 
   const value = useMemo(
     () => ({
       locale,
-      setLocale,
+      setLocale: changeLocale,
       t: (key: CopyKey) => copy[key][locale],
       content: (text = "") => locale === "ca" ? contentCopy[text] ?? text : text,
     }),
-    [locale],
+    [changeLocale, locale],
   );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;

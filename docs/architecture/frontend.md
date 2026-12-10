@@ -39,12 +39,13 @@ apps/web/src/
 - `AppShell`: compone sidebar, cabecera móvil y contenido.
 - `Sidebar`: navegación de escritorio y selector visual de colla.
 - `MobileHeader`: menú lateral móvil.
-- `MobileBottomNavigation`: acceso a inicio, agenda, personas, tesorería y ajustes.
+- `MobileBottomNavigation`: acceso a Inicio, Agenda, Acción, Avisos y Más. Las secciones del menú Más usan navegación completa para cerrar de forma segura el overlay y su estado `inert` antes de cargar otra ruta.
 - `Brand`: identidad COLLA360.
 - `PageHeading`: título, contexto y acción.
 - `DemoBadge`: señalización de contenido ficticio.
 - `Icon`: catálogo SVG.
 - `useDialog`: Escape, trap de foco y restauración.
+- `DemoTreasuryService`: frontera demo entre páginas y datos de Tesorería; permite sustituir el origen sin propagar el dataset por las vistas.
 
 ## Sistema visual
 
@@ -75,10 +76,13 @@ El CSS se organiza Mobile First:
 
 En móvil existe cabecera, menú desplegable y navegación inferior fija. En escritorio domina el sidebar de 258/276 px.
 
+La interfaz está diseñada para 320, 375, 390, 768, 1024 y 1440 px. Las tablas económicas se convierten en tarjetas o filas verticales antes de introducir scroll horizontal. Las barras móviles no utilizan `backdrop-filter`; se mantiene una superficie casi opaca para evitar composición GPU borrosa durante el scroll del dashboard.
+
 ## Accesibilidad implementada
 
 - `skip-link`;
 - `lang="es"`;
+- idioma `es`/`ca` persistido localmente con la clave `colla360-locale`;
 - navegación semántica;
 - `aria-current`;
 - `aria-expanded` y `aria-controls`;
@@ -106,3 +110,5 @@ Se añadirá progresivamente:
 - autenticación y colla activa sin confiar en UI.
 
 Ninguna de estas piezas existe todavía.
+
+Tesorería ya separa obligaciones, pagos, aplicaciones, gastos, movimientos y conciliaciones. Los importes demo se expresan en céntimos y siempre acompañan una moneda. La vista no autoriza ni contabiliza operaciones reales.

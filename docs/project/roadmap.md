@@ -1,6 +1,11 @@
 # Roadmap completo
 
-Todas las fases futuras permanecen pendientes de implementación.
+## Estado de fases
+
+- Frontend, diseño responsive y demo funcional: **COMPLETADO**.
+- Fundamentos backend: pendiente.
+
+Las fases backend permanecen pendientes de implementación.
 
 | Fase | Dependencias | Resultado esperado | Criterio de finalización |
 |---|---|---|---|

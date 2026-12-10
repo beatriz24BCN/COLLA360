@@ -2,7 +2,7 @@
 
 ## Verificación actual
 
-Durante la auditoría se ejecutaron:
+En el cierre de frontend se ejecutan:
 
 ```text
 npm run lint       OK
@@ -11,6 +11,23 @@ npm run build      OK
 ```
 
 No hay suite de tests en el repositorio.
+
+## Cierre responsive
+
+Las reglas CSS cubren 320, 375, 390, 768, 1024 y 1440 px. La comprobación final valida build, tipos, lint, render y rutas HTTP. En el entorno de CI disponible no hay Chromium, Playwright ni Puppeteer; por tanto no se declara una captura o prueba visual automatizada como ejecutada.
+
+`/tesoreria` está registrada como ruta real del App Router. Con el servidor activo, las peticiones directas, recargas, parámetros `seccion` y respuestas RSC de navegación devuelven HTTP 200. Un puerto reenviado sin proceso Next activo puede devolver 404; en ese caso el servidor debe iniciarse antes de usar la URL.
+
+### Escenarios manuales mínimos para release
+
+1. abrir Tesorería desde el menú Más móvil;
+2. volver a Inicio y repetirlo;
+3. alternar Mi situación/Gestión de la colla;
+4. cambiar secciones e idioma;
+5. recargar cada experiencia;
+6. revisar 320, 375, 390, 768, 1024 y 1440 px;
+7. verificar que no haya scroll horizontal ni texto tapado;
+8. comprobar teclado, foco y consola sin errores.
 
 ## Pruebas frontend futuras
 

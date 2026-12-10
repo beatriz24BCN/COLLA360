@@ -10,7 +10,10 @@ Los datos se originan en:
 - `apps/web/src/features/dashboard/demo-data.ts`;
 - constantes internas de cada vista.
 
+Tesorería accede al dataset mediante `DemoTreasuryService`, manteniendo la frontera necesaria para sustituirlo posteriormente por servicios HTTP.
+
 Las interacciones se guardan solo en estado React de cada componente. Al recargar o navegar fuera del componente, los cambios locales se pierden.
+La preferencia de idioma es la única excepción: se conserva localmente en el navegador.
 
 ## Rutas
 
